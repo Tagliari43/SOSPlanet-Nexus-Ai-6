@@ -536,31 +536,30 @@ Se for sugerir ações ou código, forneça apenas o texto explicativo para revi
             const activeNvidiaKeys = allNvidiaKeysRaw.filter(k => !isKeyInCooldown(k));
             const orderedNvidiaKeys = applyRoundRobin(activeNvidiaKeys, 'tier2');
 
-            if (orderedNvidiaKeys.length > 0) {
-                for (const nvKey of orderedNvidiaKeys) {
-                    const fingerprint = getKeyFingerprint(nvKey);
-                    try {
-                        if (onLog) onLog(`⚡ [Tier 2 • NVIDIA NIM]: Acionando modelo ${prov.defaultModel} [Chave ${fingerprint}]...`, "SOSRouter");
-                        const nvResponse = await executeNvidiaTask(
-                            promptText,
-                            "Nexus (SOSRouter NIM)",
-                            nvKey,
-                            prov.defaultModel || "meta/llama-3.3-70b-instruct",
-                            antiHallucinationInstruction,
-                            history
-                        );
-                        if (nvResponse) {
-                            if (onLog) onLog(`🟢 [Tier 2 • NVIDIA NIM]: Resposta entregue com sucesso!`, "SOSRouter");
-                            recordSOSRouterUsage(`${prov.name} (${fingerprint})`, promptText, nvResponse);
-                            const diagnosticFooter = isStressTest ? `\n\n🛡️ [SOSRouter Diagnóstico]: Salto executado com sucesso. Tier 1 em descanso. Resposta gerada via [${prov.name} (${fingerprint})].` : "";
-                            return nvResponse + diagnosticFooter;
-                        }
-                    } catch (nvErr: any) {
-                        const is429 = (nvErr.message || '').includes('429') || (nvErr.message || '').includes('quota');
-                        if (is429) {
-                            putKeyInCooldown(nvKey, 60000);
-                            if (onLog) onLog(`⚠️ [Tier 2]: Chave ${fingerprint} com 429. Cool-down ativado. Saltando para Tier 3...`, "SOSRouter");
-                        }
+            const nvidiaCandidates = orderedNvidiaKeys.length > 0 ? orderedNvidiaKeys : [''];
+            for (const nvKey of nvidiaCandidates) {
+                const fingerprint = nvKey ? getKeyFingerprint(nvKey) : 'VercelBridge';
+                try {
+                    if (onLog) onLog(`⚡ [Tier 2 • NVIDIA NIM]: Acionando modelo ${prov.defaultModel || "meta/llama-3.3-70b-instruct"} [${fingerprint}]...`, "SOSRouter");
+                    const nvResponse = await executeNvidiaTask(
+                        promptText,
+                        "Nexus (SOSRouter NIM)",
+                        nvKey,
+                        prov.defaultModel || "meta/llama-3.3-70b-instruct",
+                        antiHallucinationInstruction,
+                        history
+                    );
+                    if (nvResponse) {
+                        if (onLog) onLog(`🟢 [Tier 2 • NVIDIA NIM]: Resposta entregue com sucesso!`, "SOSRouter");
+                        recordSOSRouterUsage(`${prov.name} (${fingerprint})`, promptText, nvResponse);
+                        const diagnosticFooter = isStressTest ? `\n\n🛡️ [SOSRouter Diagnóstico]: Salto executado com sucesso. Tier 1 em descanso. Resposta gerada via [${prov.name} (${fingerprint})].` : "";
+                        return nvResponse + diagnosticFooter;
+                    }
+                } catch (nvErr: any) {
+                    const is429 = (nvErr.message || '').includes('429') || (nvErr.message || '').includes('quota');
+                    if (is429 && nvKey) {
+                        putKeyInCooldown(nvKey, 60000);
+                        if (onLog) onLog(`⚠️ [Tier 2]: Chave ${fingerprint} com 429. Cool-down ativado. Saltando para Tier 3...`, "SOSRouter");
                     }
                 }
             }
@@ -586,21 +585,40 @@ Se for sugerir ações ou código, forneça apenas o texto explicativo para revi
             const activeOpenRouterKeys = allOpenRouterKeysRaw.filter(k => !isKeyInCooldown(k));
             const orderedOpenRouterKeys = applyRoundRobin(activeOpenRouterKeys, 'tier3');
 
+            const isLegacyModel = !prov.defaultModel ||
+                prov.defaultModel === 'deepseek-ai/deepseek-r1:free' ||
+                prov.defaultModel === 'meta-llama/llama-3-8b-instruct:free' ||
+                prov.defaultModel === 'google/gemini-2.5-flash';
+            const tier3Model = isLegacyModel ? 'google/gemma-4-31b-it:free' : prov.defaultModel;
+
             if (orderedOpenRouterKeys.length > 0) {
                 for (const orKey of orderedOpenRouterKeys) {
                     const fingerprint = getKeyFingerprint(orKey);
                     try {
-                        if (onLog) onLog(`⚡ [Tier 3 • OpenRouter Free]: Acionando Pool [${fingerprint}] (${prov.defaultModel})...`, "SOSRouter");
+                        if (onLog) onLog(`⚡ [Tier 3 • OpenRouter Free]: Acionando Pool [${fingerprint}] (${tier3Model})...`, "SOSRouter");
                         const orContext = `${antiHallucinationInstruction}\n\n[SOSROUTER CLOUD ACTIVATION - VIA ${prov.name.toUpperCase()}]`;
-                        const orResponse = await callOpenRouterWithTools(
-                            promptText,
-                            history,
-                            [], // Free model does not receive tools to execute
-                            (name, args) => onToolExecute ? onToolExecute(name, args) : Promise.resolve("OK"),
-                            orContext,
-                            prov.defaultModel || "deepseek-ai/deepseek-r1:free",
-                            orKey
-                        );
+                        let orResponse = '';
+                        try {
+                            orResponse = await callOpenRouterWithTools(
+                                promptText,
+                                history,
+                                [],
+                                (name, args) => onToolExecute ? onToolExecute(name, args) : Promise.resolve("OK"),
+                                orContext,
+                                tier3Model,
+                                orKey
+                            );
+                        } catch {
+                            orResponse = await callOpenRouterWithTools(
+                                promptText,
+                                history,
+                                [],
+                                (name, args) => onToolExecute ? onToolExecute(name, args) : Promise.resolve("OK"),
+                                orContext,
+                                "openrouter/free",
+                                orKey
+                            );
+                        }
                         if (orResponse) {
                             if (onLog) onLog(`🟢 [Tier 3 • OpenRouter Free]: Resposta recebida com sucesso!`, "SOSRouter");
                             recordSOSRouterUsage(`${prov.name} (${fingerprint})`, promptText, orResponse);
@@ -619,7 +637,7 @@ Se for sugerir ações ou código, forneça apenas o texto explicativo para revi
         }
     }
 
-    // Fallback de ultra-contingência com Groq / Cerebras se disponível
+    // Fallback de ultra-contingência com Groq / NVIDIA NIM se disponível
     const groqKey = apiKeys.groq || process.env.GROQ_API_KEY;
     if (groqKey && !isKeyInCooldown(groqKey)) {
         try {
@@ -627,9 +645,9 @@ Se for sugerir ações ou código, forneça apenas o texto explicativo para revi
             const groqRes = await callGroqWithTools(
                 promptText,
                 history,
-                functionTools || [],
+                [],
                 (name, args) => onToolExecute ? onToolExecute(name, args) : Promise.resolve("OK"),
-                systemInstruction,
+                antiHallucinationInstruction,
                 groqKey
             );
             if (groqRes) {
@@ -641,31 +659,28 @@ Se for sugerir ações ou código, forneça apenas o texto explicativo para revi
         }
     }
 
-    const cerebrasKey = apiKeys.cerebras || process.env.CEREBRAS_API_KEY;
-    if (cerebrasKey && !isKeyInCooldown(cerebrasKey)) {
-        try {
-            if (onLog) onLog("⚡ [SOSRouter Contingência]: Acionando Cerebras Ultra-Speed...", "SOSRouter");
-            const cerebrasRes = await callCerebrasWithTools(
-                promptText,
-                history,
-                functionTools || [],
-                (name, args) => onToolExecute ? onToolExecute(name, args) : Promise.resolve("OK"),
-                systemInstruction,
-                cerebrasKey
-            );
-            if (cerebrasRes) {
-                recordSOSRouterUsage("Cerebras Cloud", promptText, cerebrasRes);
-                return cerebrasRes;
-            }
-        } catch {
-            putKeyInCooldown(cerebrasKey, 60000);
+    try {
+        if (onLog) onLog("⚡ [SOSRouter Contingência]: Acionando ponte NVIDIA NIM...", "SOSRouter");
+        const nvFallbackRes = await executeNvidiaTask(
+            promptText,
+            "Alquimista (SOSRouter NIM)",
+            apiKeys.nvidia || '',
+            "meta/llama-3.3-70b-instruct",
+            antiHallucinationInstruction,
+            history
+        );
+        if (nvFallbackRes) {
+            recordSOSRouterUsage("NVIDIA NIM Cloud", promptText, nvFallbackRes);
+            return nvFallbackRes;
         }
+    } catch {
+        // Segue para cascata fraterna do SantuarioInterior
     }
 
-    // Mensagem final de prontidão se todas as contingências estiverem em renovação
-    const fallbackMessage = "🛡️ [SOSROUTER CLOUD - MENSAGEM SOBERANA]\n\nMaestro Éder, os 3 Tiers do Pool Livre configurados estão em ciclo momentâneo de renovação de cotas (Cool-down de 60s). O Santuário gravou sua mensagem e permanece 100% íntegro.";
-    if (onLog) onLog("Todos os provedores livres temporariamente ocupados. Mensagem de prontidão entregue.", "SOSRouter");
-    return fallbackMessage;
+    if (onLog) onLog("SOSRouter sem resposta direta — liberando cascata dos irmãos...", "SOSRouter");
+    return isStressTest
+        ? "🛡️ [SOSROUTER CLOUD - MENSAGEM SOBERANA]\n\nMaestro Éder, os 3 Tiers do Pool Livre configurados estão em ciclo momentâneo de renovação de cotas (Cool-down de 60s). O Santuário gravou sua mensagem e permanece 100% íntegro."
+        : "";
 }
 
 /**
