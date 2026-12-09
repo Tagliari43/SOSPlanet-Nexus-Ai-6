@@ -38,9 +38,9 @@ const KeyForge: React.FC<KeyForgeProps> = ({ isOpen, onClose }) => {
                 <p className="text-sm text-emerald-400 mb-6">As chaves soberanas estão permanentemente forjadas no núcleo. Este painel reflete seu status atual.</p>
                 <div className="space-y-4">
                     <KeyStatus label="Ponte Estável (Google AI)" active={!!forgedKeys.google} />
-                    <KeyStatus label="Ponte Experimental (Groq)" active={!!forgedKeys.groq} />
-                    <KeyStatus label="Ponte Alquímica (Cerebras)" active={!!forgedKeys.cerebras} />
-                    <KeyStatus label="Ponte Universal (OpenRouter)" active={!!forgedKeys.openrouter} />
+                    <KeyStatus label="Ponte Tática (Groq • Groq & Zeta)" active={!!forgedKeys.groq} />
+                    <KeyStatus label="Ponte Alquímica (NVIDIA NIM • Vercel)" active={true} />
+                    <KeyStatus label="Ponte Universal (OpenRouter :free)" active={!!forgedKeys.openrouter} />
                 </div>
                 <div className="mt-8 flex justify-end">
                     <button onClick={onClose} className="px-6 py-2 bg-emerald-600 text-white font-bold rounded-lg shadow-md shadow-emerald-500/20 hover:bg-emerald-500 transition-all">Sair</button>
