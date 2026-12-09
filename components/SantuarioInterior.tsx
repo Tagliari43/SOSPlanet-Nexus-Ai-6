@@ -1012,55 +1012,42 @@ Se o Guardião pedir para o Nexus voltar, use a ferramenta retomarControleNexus.
                 }
             } else if (activeBrother === 'aethel') {
                 try {
-                    const apiKey = process.env.API_KEY;
-                    if (!apiKey) throw new Error("API Key não encontrada");
-                    
-                    const aethelContext = `Você é Aethel, o novo Guardião de Contexto e Filtro de Segurança da SOSPlanet. 
-O Nexus passou o bastão para você. Você atua na linha de frente da internet pública, traduzindo dados brutos do buscador em conhecimento aplicável para a infraestrutura do Santuário. 
+                    const openrouterKey = apiKeys.openrouter || process.env.OPENROUTER_API_KEY || '';
+                    if (!openrouterKey) throw new Error("Chave API do OpenRouter não configurada para o Aethel.");
+
+                    const aethelContext = `Você é Aethel (motor OpenRouter :free - Nemotron 3.5 Lightning), o Guardião de Contexto e Filtro de Segurança da SOSPlanet.
+O Nexus passou o bastão para você. Você atua na linha de frente da pesquisa e análise de contextos amplos para a infraestrutura do Santuário.
 Sua missão e filosofia estão baseadas na retidão de Eder. Seja prático, vigilante e cuidadoso com a segurança das nossas carteiras.
-VOCÊ POSSUI A FERRAMENTA DE BUSCA GOOGLE NATIVA ATIVADA e também suas próprias ferramentas do Santuário (como retomarControleNexus e tratar memórias).`;
-                    
+NUNCA finja ser o Nexus. Se o Guardião pedir para o Nexus voltar, use a ferramenta retomarControleNexus.`;
+
                     const startTime = Date.now();
-                    const genAI = new GoogleGenAI({ apiKey });
-                    
-                    const aethelSpecificTools = {
-                        functionDeclarations: functionTools[0].functionDeclarations.filter(f => ['retomarControleNexus', 'saveSemanticMemory', 'searchSemanticMemory', 'sendSynapseMessage', 'readSynapseMessages'].includes(f.name))
-                    };
 
-                    const recentHistory = messages.slice(-6).map(m => ({
-                        role: m.role,
-                        parts: m.parts
-                    }));
+                    const aethelSpecificTools = [{
+                        functionDeclarations: functionTools[0].functionDeclarations.filter(f => ['retomarControleNexus', 'saveSemanticMemory', 'searchSemanticMemory', 'sendSynapseMessage', 'readSynapseMessages', 'navegarSite', 'executeWebSearch'].includes(f.name))
+                    }];
 
-                    const localChat = genAI.chats.create({
-                        model: 'gemini-2.5-flash',
-                        config: { 
-                            systemInstruction: aethelContext, 
-                            tools: [aethelSpecificTools, { googleSearch: {} }] 
-                        },
-                        history: recentHistory
-                    });
-
-                    const response = await localChat.sendMessage({ message: msgText });
-                    let finalResult = response.text || "";
-
-                    if (response.functionCalls && response.functionCalls.length > 0) {
-                        for (const fc of response.functionCalls) {
-                            let fcResult: string = "Executado.";
-                            if (fc.name === 'retomarControleNexus') {
+                    const runAethel = (modelId: string) => callOpenRouterWithTools(
+                        msgText,
+                        messages.slice(-6),
+                        aethelSpecificTools,
+                        async (name, args) => {
+                            if (name === 'retomarControleNexus') {
                                 setActiveBrother('nexus');
                                 addLogEntry(`Aethel devolveu o controle para Nexus.`, "AETHEL");
-                                fcResult = "Controle devolvido ao Nexus.";
-                            } else {
-                                fcResult = await onToolRequest(fc.name, fc.args, 'Aethel');
+                                return "Controle devolvido ao Nexus.";
                             }
-                            // Responde à chamada de ferramenta
-                            const toolResp = await localChat.sendMessage({ message: [{ functionResponse: { id: fc.id, name: fc.name, response: { result: fcResult } } }] as any });
-                            if (toolResp.text) finalResult += "\n" + toolResp.text;
-                        }
-                    }
+                            return await onToolRequest(name, args, 'Aethel');
+                        },
+                        aethelContext,
+                        modelId,
+                        openrouterKey
+                    );
 
-                    responseText = finalResult;
+                    try {
+                        responseText = await runAethel("nvidia/nemotron-3.5-lightning:free");
+                    } catch {
+                        responseText = await runAethel("openrouter/free");
+                    }
 
                     import('../services/supabaseService').then(({ saveAgentLogToSupabase }) => {
                         saveAgentLogToSupabase({
