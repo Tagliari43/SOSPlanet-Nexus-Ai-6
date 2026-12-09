@@ -6,8 +6,8 @@
 export async function executeNvidiaTask(
     prompt: string, 
     assignedAgentName: string = "Nexus", 
-    apiKey: string = "", 
-    model: string = "meta/llama-3.3-70b-instruct",
+    apiKey: string = "",
+    model: string = "nvidia/nemotron-3-ultra-550b-a55b",
     systemPrompt?: string,
     history?: { role: string; parts: any[] }[]
 ): Promise<string> {
@@ -48,30 +48,43 @@ export async function executeNvidiaTask(
         const headers: Record<string, string> = { "Content-Type": "application/json" };
         if (cleanKey) headers["x-nvidia-key"] = cleanKey;
 
-        const response = await fetch("/api/nvidia", {
-            method: "POST",
-            headers,
-            body: JSON.stringify({
-                model: model,
-                messages: formattedMessages,
-                temperature: 0.6,
-                max_tokens: 2048
-            })
-        });
+        const primaryModel = !model || model === "meta/llama-3.3-70b-instruct"
+            ? "nvidia/nemotron-3-ultra-550b-a55b"
+            : model;
+        const modelsToTry = Array.from(new Set([primaryModel, "nvidia/nemotron-3.5-bolt-e4b"]));
 
-        if (!response.ok) {
-            const errData = await response.json().catch(() => ({}));
-            throw new Error(`[NVIDIA API Error ${response.status}]: ${errData.error?.message || response.statusText}`);
+        let lastErr: Error | null = null;
+        for (const targetModel of modelsToTry) {
+            try {
+                const response = await fetch("/api/nvidia", {
+                    method: "POST",
+                    headers,
+                    body: JSON.stringify({
+                        model: targetModel,
+                        messages: formattedMessages,
+                        temperature: 0.6,
+                        max_tokens: 2048
+                    })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    lastErr = new Error(`[NVIDIA API Error ${response.status}]: ${errData.detail || errData.error?.message || response.statusText}`);
+                    continue;
+                }
+
+                const data = await response.json();
+                const content = data.choices?.[0]?.message?.content;
+                if (content) {
+                    return content;
+                }
+                lastErr = new Error("Resposta vazia retornada pela API NVIDIA.");
+            } catch (reqErr: any) {
+                lastErr = reqErr instanceof Error ? reqErr : new Error(String(reqErr));
+            }
         }
 
-        const data = await response.json();
-        const content = data.choices?.[0]?.message?.content;
-        
-        if (!content) {
-            throw new Error("Resposta vazia retornada pela API NVIDIA.");
-        }
-
-        return content;
+        throw lastErr || new Error("Falha ao consultar API NVIDIA.");
     } catch (error: any) {
         console.error("[NVIDIA SERVICE ERROR]:", error);
         throw error;
