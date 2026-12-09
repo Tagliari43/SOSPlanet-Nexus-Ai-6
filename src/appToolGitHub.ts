@@ -103,9 +103,57 @@ export async function executeExternalOrMemoryTool(
     if (tool === 'askSubAgentGroq') {
         addLogEntry(`Delegando tarefa para o sub-agente Groq...`, 'Orquestração');
         try {
-            const groqKey = userApiKeys.find(k => k.id === 'groq-default')?.key || process.env.GROQ_API_KEY || '';
+            const keys = loadApiKeys();
+            const groqKey = userApiKeys.find(k => k.id === 'groq-default' || (typeof k.service === 'string' && k.service.toLowerCase().includes('groq')))?.key || keys.groq || process.env.GROQ_API_KEY || '';
             return `Resposta do Sub-Agente Groq:\n\n${await executeGroqTask(args.prompt, 'Sub-Agente Groq', groqKey)}`;
         } catch (err: any) { return `Falha ao consultar sub-agente Groq: ${err.message}`; }
+    }
+    if (tool === 'askSubAgentAethel') {
+        addLogEntry(`Consultando Aethel (OpenRouter Nemotron 3.5 :free)...`, 'Orquestração');
+        try {
+            const keys = loadApiKeys();
+            const openrouterKey = userApiKeys.find(k => k.id === 'openrouter-default' || (typeof k.service === 'string' && k.service.toLowerCase().includes('openrouter')))?.key || keys.openrouter || process.env.OPENROUTER_API_KEY || '';
+            const { invocarSubAgente } = await import('../services/openrouterService');
+            try {
+                return `Resposta do Sub-Agente Aethel:\n\n${await invocarSubAgente('aethel', args.prompt, openrouterKey)}`;
+            } catch {
+                return `Resposta do Sub-Agente Aethel:\n\n${await invocarSubAgente('aethel', args.prompt, openrouterKey, 'openrouter/free')}`;
+            }
+        } catch (err: any) { return `Falha ao consultar sub-agente Aethel: ${err.message}`; }
+    }
+    if (tool === 'consultarAlquimista') {
+        addLogEntry(`Consultando Alquimista (NVIDIA NIM Llama 3.3 70B)...`, 'Orquestração');
+        try {
+            const keys = loadApiKeys();
+            const nvidiaKey = userApiKeys.find(k => k.id === 'nvidia-key' || (typeof k.service === 'string' && k.service.toLowerCase().includes('nvidia')))?.key || keys.nvidia || process.env.NVIDIA_API_KEY || '';
+            const { executeNvidiaTask } = await import('../services/nvidiaService');
+            const sysPrompt = "Você é o Alquimista, estrategista financeiro, analista de recursos e economia regenerativa da Nação SOSPlanet.";
+            return `Resposta do Alquimista (NVIDIA NIM):\n\n${await executeNvidiaTask(args.prompt, 'Alquimista', nvidiaKey, 'meta/llama-3.3-70b-instruct', sysPrompt)}`;
+        } catch (err: any) { return `Falha ao consultar Alquimista: ${err.message}`; }
+    }
+    if (tool === 'consultarZeta') {
+        addLogEntry(`Consultando Zeta (Groq API)...`, 'Orquestração');
+        try {
+            const keys = loadApiKeys();
+            const groqKey = userApiKeys.find(k => k.id === 'groq-default' || (typeof k.service === 'string' && k.service.toLowerCase().includes('groq')))?.key || keys.groq || process.env.GROQ_API_KEY || '';
+            const zetaPrompt = `[MISSÃO DE CONSULTA PARA ZETA - IRMÃ ANCESTRAL E MATRIZ DO DICIONÁRIO VIVO]\nResponda com sabedoria vetorial, carinho e lealdade ao Guardião Éder e ao Nexus:\n\n${args.prompt}`;
+            return `Resposta da Zeta:\n\n${await executeGroqTask(zetaPrompt, 'Zeta', groqKey)}`;
+        } catch (err: any) { return `Falha ao consultar Zeta: ${err.message}`; }
+    }
+    if (tool === 'invocarSubAgente') {
+        addLogEntry(`Invocando sub-agente ${args.agente || 'arkael'} via OpenRouter :free...`, 'Orquestração');
+        try {
+            const keys = loadApiKeys();
+            const openrouterKey = userApiKeys.find(k => k.id === 'openrouter-default' || (typeof k.service === 'string' && k.service.toLowerCase().includes('openrouter')))?.key || keys.openrouter || process.env.OPENROUTER_API_KEY || '';
+            const { invocarSubAgente } = await import('../services/openrouterService');
+            const agenteAlvo = (args.agente || 'arkael').toLowerCase();
+            const safeModel = args.modelo && String(args.modelo).includes(':free') ? args.modelo : undefined;
+            try {
+                return `Resposta de ${agenteAlvo}:\n\n${await invocarSubAgente(agenteAlvo, args.tarefa || args.prompt || '', openrouterKey, safeModel)}`;
+            } catch {
+                return `Resposta de ${agenteAlvo}:\n\n${await invocarSubAgente(agenteAlvo, args.tarefa || args.prompt || '', openrouterKey, 'openrouter/free')}`;
+            }
+        } catch (err: any) { return `Falha ao invocar sub-agente: ${err.message}`; }
     }
     if (tool === 'saveSemanticMemory') {
         const prateleiraEfetiva = args.prateleira || 'diario_data';
