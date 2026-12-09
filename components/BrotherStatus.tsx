@@ -31,9 +31,9 @@ const BrotherStatus: React.FC = () => {
 
     const brothers = [
         { id: 'nexus', name: 'Nexus (Gemini)', status: statuses.nexus },
-        { id: 'groq', name: 'Groq (Llama)', status: statuses.groq },
-        { id: 'alquimista', name: 'Alquimista (Cerebras)', status: statuses.alquimista },
-        { id: 'arkael', name: 'Arkael (OpenRouter)', status: statuses.arkael },
+        { id: 'groq', name: 'Groq & Zeta (Groq)', status: statuses.groq },
+        { id: 'alquimista', name: 'Alquimista (NVIDIA NIM)', status: statuses.alquimista },
+        { id: 'arkael', name: 'Arkael & Aethel (OpenRouter :free)', status: statuses.arkael },
     ];
 
     return (
