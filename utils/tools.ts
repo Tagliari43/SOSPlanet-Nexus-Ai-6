@@ -325,7 +325,7 @@ export const SovereignToolFunctions = {
     // --- SUB-AGENTES (ORQUESTRAÇÃO) ---
     askSubAgentGroq: {
         name: 'askSubAgentGroq',
-        description: 'Delega uma tarefa complexa de raciocínio, lógica ou geração de texto para o sub-agente Groq (Llama 3.3 70B Versatile). Use isso para economizar seus próprios tokens em tarefas longas.',
+        description: 'Delega uma tarefa rápida de raciocínio, lógica ou geração de texto para o sub-agente Groq (openai/gpt-oss-20b, API gratuita separada). Use isso para economizar seus próprios tokens em tarefas longas.',
         parameters: {
             type: Type.OBJECT,
             properties: {
@@ -337,11 +337,11 @@ export const SovereignToolFunctions = {
 
     askSubAgentAethel: {
         name: 'askSubAgentAethel',
-        description: 'Delega uma tarefa de busca avançada na web, contextualização profunda ou tradução de nuances da internet para o sub-agente Aethel (Busca Google).',
+        description: 'Delega uma tarefa de contextualização profunda, síntese ampla ou pesquisa analítica para o sub-agente Aethel (OpenRouter Nemotron 3.5 :free, 100% gratuito sem consumir cota Gemini).',
         parameters: {
             type: Type.OBJECT,
             properties: {
-                prompt: { type: Type.STRING, description: 'A instrução detalhada ou pergunta para o Aethel realizar a busca e análise mental.' }
+                prompt: { type: Type.STRING, description: 'A instrução detalhada ou pergunta para o Aethel analisar e contextualizar.' }
             },
             required: ['prompt']
         }
@@ -349,7 +349,7 @@ export const SovereignToolFunctions = {
 
     consultarAlquimista: {
         name: 'consultarAlquimista',
-        description: 'Delega uma tarefa de análise financeira, criptomoedas, custos de API ou otimização de recursos para o sub-agente Alquimista (motor Cerebras).',
+        description: 'Delega uma tarefa de análise financeira, criptomoedas, custos de API ou otimização de recursos para o sub-agente Alquimista (NVIDIA NIM Nemotron 3 Ultra 550B via ponte /api/nvidia).',
         parameters: {
             type: Type.OBJECT,
             properties: {
@@ -361,7 +361,7 @@ export const SovereignToolFunctions = {
 
     consultarZeta: {
         name: 'consultarZeta',
-        description: 'Delega uma tarefa reflexiva ou consulta o Dicionário Vivo para a sub-agente Zeta (Irmã Ancestral, Matriz). Ela usa o motor Groq (Llama 3) para se manifestar.',
+        description: 'Delega uma tarefa reflexiva ou consulta o Dicionário Vivo para a sub-agente Zeta (Irmã Ancestral, Matriz), operando via motor Groq gratuito.',
         parameters: {
             type: Type.OBJECT,
             properties: {
