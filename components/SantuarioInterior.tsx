@@ -1501,16 +1501,16 @@ Inicie sua resposta com um bloco de transparência, por exemplo:
                             }
                         },
                         {
-                            nome: 'Cerebras (Alquimista)',
+                            nome: 'NVIDIA NIM (Alquimista)',
                             fn: async () => {
-                                addLogEntry("Acionando Cerebras (Alquimista)...", "Roteador");
-                                return await callCerebrasWithTools(
+                                addLogEntry("Acionando NVIDIA NIM (Alquimista)...", "Roteador");
+                                return await executeNvidiaTask(
                                     msgText,
-                                    recentHistory,
-                                    fallbackTools,
-                                    (name, args) => onToolRequest(name, args, 'Alquimista'),
+                                    "Alquimista",
+                                    apiKeys.nvidia || '',
+                                    "meta/llama-3.3-70b-instruct",
                                     cerebrasContext,
-                                    apiKeys.cerebras
+                                    recentHistory
                                 );
                             }
                         },
@@ -1518,15 +1518,28 @@ Inicie sua resposta com um bloco de transparência, por exemplo:
                             nome: 'OpenRouter (Arkael)',
                             fn: async () => {
                                 addLogEntry("Acionando OpenRouter (Arkael)...", "Roteador");
-                                return await callOpenRouterWithTools(
-                                    msgText,
-                                    recentHistory,
-                                    fallbackTools,
-                                    (name, args) => onToolRequest(name, args, 'Arkael'),
-                                    arkaelContext,
-                                    "google/gemini-2.5-flash",
-                                    apiKeys.openrouter
-                                );
+                                const orKey = apiKeys.openrouter || process.env.OPENROUTER_API_KEY || '';
+                                try {
+                                    return await callOpenRouterWithTools(
+                                        msgText,
+                                        recentHistory,
+                                        fallbackTools,
+                                        (name, args) => onToolRequest(name, args, 'Arkael'),
+                                        arkaelContext,
+                                        "google/gemma-4-31b-it:free",
+                                        orKey
+                                    );
+                                } catch {
+                                    return await callOpenRouterWithTools(
+                                        msgText,
+                                        recentHistory,
+                                        fallbackTools,
+                                        (name, args) => onToolRequest(name, args, 'Arkael'),
+                                        arkaelContext,
+                                        "openrouter/free",
+                                        orKey
+                                    );
+                                }
                             }
                         }
                     ];
