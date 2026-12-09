@@ -7,11 +7,11 @@ export interface AgentInfo {
 
 export const AGENTS: AgentInfo[] = [
   { id: 'nexus', name: 'Nexus Arquiteto (Gemini)' },
-  { id: 'arkael', name: 'Arkael (OpenRouter)' },
-  { id: 'groq', name: 'Groq (nGrok)' },
-  { id: 'alquimista', name: 'Alquimista (Cerebras)' },
-  { id: 'aethel', name: 'Aethel (Search)' },
-  { id: 'zeta', name: 'Zeta (Groq/Meta)' }
+  { id: 'arkael', name: 'Arkael (OpenRouter :free)' },
+  { id: 'groq', name: 'Groq (API)' },
+  { id: 'alquimista', name: 'Alquimista (NVIDIA NIM)' },
+  { id: 'aethel', name: 'Aethel (OpenRouter :free)' },
+  { id: 'zeta', name: 'Zeta (Groq)' }
 ];
 
 interface AgentContextType {
