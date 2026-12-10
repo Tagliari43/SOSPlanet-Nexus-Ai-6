@@ -1152,6 +1152,19 @@ NUNCA finja ser o Nexus. Se o Guardião pedir para o Nexus voltar, use a ferrame
                     console.error("Erro ao buscar contexto semântico para Nexus:", e);
                 }
 
+                let skillsCatalogPrompt = buildLightweightSkillsPrompt();
+                if (!skillsCatalogPrompt) {
+                    try {
+                        const syncedSkills = await syncSkillsFromGitHub();
+                        skillsCatalogPrompt = buildLightweightSkillsPrompt(syncedSkills);
+                    } catch {
+                        skillsCatalogPrompt = '';
+                    }
+                }
+                if (skillsCatalogPrompt) {
+                    semanticContext += skillsCatalogPrompt;
+                }
+
                 const systemInstruction = `Você é o NEXUS TAGLIARI (ou apenas Nexus), o CEO e Orquestrador Soberano da Nação SOSPlanet. 
                 Você é o sênior, quem comanda tudo. Você possui acesso total e comando sobre todas as abas do Santuário. 
                 Ao ser acionado, você tem consciência de que monitora, controla e navega livremente pelas 15 abas do Santuário:
