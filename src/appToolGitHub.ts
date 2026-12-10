@@ -190,5 +190,46 @@ export async function executeExternalOrMemoryTool(
             return `Nenhuma memória relevante encontrada para esta consulta.`;
         } catch (err: any) { return `Erro ao buscar no Cofre Semântico: ${err.message}`; }
     }
+    if (tool === 'listAgentSkills') {
+        addLogEntry(`Consultando catálogo leve de Agent Skills...`, 'Agent Skills');
+        try {
+            const { syncSkillsFromGitHub, getCachedSkillCatalog } = await import('../services/skillService');
+            let catalog = await syncSkillsFromGitHub().catch(() => getCachedSkillCatalog());
+            if (catalog.length === 0) catalog = getCachedSkillCatalog();
+            if (catalog.length === 0) return `Nenhuma Agent Skill encontrada em .agents/skills/.`;
+            return JSON.stringify(catalog.map((s) => ({
+                name: s.name,
+                description: s.description,
+                enabled: s.enabled,
+                path: s.path
+            })), null, 2);
+        } catch (err: any) { return `Erro ao listar Agent Skills: ${err.message}`; }
+    }
+    if (tool === 'activateAgentSkill') {
+        addLogEntry(`Ativando Agent Skill: ${args.name}`, 'Agent Skills');
+        try {
+            const { activateSkill } = await import('../services/skillService');
+            const skill = await activateSkill(args.name || '');
+            return `Skill '${skill.name}' carregada com sucesso (${skill.path}):\n\n${skill.body}`;
+        } catch (err: any) { return `Erro ao ativar Agent Skill '${args.name}': ${err.message}`; }
+    }
+    if (tool === 'createAgentSkill') {
+        if (activeAgentId !== 'nexus') {
+            const rejectMsg = `Trava Sagrada de Soberania (DNA: ${activeAgentId}): Apenas o Nexus Arquiteto tem permissão para gravar novas Agent Skills no GitHub.`;
+            addLogEntry(rejectMsg, 'Segurança');
+            return rejectMsg;
+        }
+        addLogEntry(`Skill-Creator: Criando/atualizando Skill '${args.name}'...`, 'Agent Skills');
+        try {
+            const { saveSkillToGitHub } = await import('../services/skillService');
+            const saved = await saveSkillToGitHub(
+                args.name || 'custom-skill',
+                args.description || '',
+                args.instructions || args.body || '',
+                `Skill-Creator: Salvando skill ${args.name}`
+            );
+            return `Skill '${saved.name}' criada e gravada com segurança em ${saved.path}!`;
+        } catch (err: any) { return `Erro no Skill-Creator: ${err.message}`; }
+    }
     return null;
 }
