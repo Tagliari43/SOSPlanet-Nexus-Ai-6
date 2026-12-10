@@ -59,7 +59,7 @@ interface ArsenalProps {
 
 const ARSENAL_MODELS_KEY = 'sovereign_local_models';
 
-type ArsenalSubTab = 'connector' | 'factory' | 'tools' | 'keys' | 'models' | 'autonomy';
+type ArsenalSubTab = 'connector' | 'factory' | 'tools' | 'skills' | 'keys' | 'models' | 'autonomy';
 
 const Arsenal: React.FC<ArsenalProps> = ({ 
     addLogEntry, 
@@ -71,6 +71,13 @@ const Arsenal: React.FC<ArsenalProps> = ({
     setApiKeys
 }) => {
     const [activeSubTab, setActiveSubTab] = useState<ArsenalSubTab>('connector');
+    const [agentSkills, setAgentSkills] = useState<SkillSummary[]>(() => getCachedSkillCatalog());
+    const [isSyncingSkills, setIsSyncingSkills] = useState(false);
+    const [isImportingSkill, setIsImportingSkill] = useState(false);
+    const [skillImportInput, setSkillImportInput] = useState('');
+    const [skillImportName, setSkillImportName] = useState('');
+    const [skillStatusMsg, setSkillStatusMsg] = useState('');
+    const [selectedSkillDetail, setSelectedSkillDetail] = useState<SkillDetail | null>(null);
     const [models, setModels] = useState<LocalModel[]>(() => 
         loadFromStorage<LocalModel[]>(ARSENAL_MODELS_KEY, [])
     );
