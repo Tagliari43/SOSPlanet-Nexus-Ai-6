@@ -534,6 +534,42 @@ export const SovereignToolFunctions = {
             type: Type.OBJECT,
             properties: {}
         }
+    } as FunctionDeclaration,
+
+    // --- AGENT SKILLS (CARREGAMENTO PROGRESSIVO) ---
+    listAgentSkills: {
+        name: 'listAgentSkills',
+        description: 'Lista as Agent Skills disponíveis em .agents/skills/ (apenas nome, descrição curta e status) sem gastar contexto.',
+        parameters: {
+            type: Type.OBJECT,
+            properties: {}
+        }
+    } as FunctionDeclaration,
+
+    activateAgentSkill: {
+        name: 'activateAgentSkill',
+        description: 'Carrega sob demanda o manual completo (SKILL.md) de uma Agent Skill específica pelo nome antes de executar uma tarefa especializada.',
+        parameters: {
+            type: Type.OBJECT,
+            properties: {
+                name: { type: Type.STRING, description: 'O nome/slug da skill (ex: "code-reviewer").' }
+            },
+            required: ['name']
+        }
+    } as FunctionDeclaration,
+
+    createAgentSkill: {
+        name: 'createAgentSkill',
+        description: 'Skill-Creator: Cria ou atualiza um arquivo SKILL.md padronizado em .agents/skills/<name>/SKILL.md no GitHub (nunca inclua chaves ou segredos).',
+        parameters: {
+            type: Type.OBJECT,
+            properties: {
+                name: { type: Type.STRING, description: 'Nome curto em minúsculas e hífens (ex: "web-researcher").' },
+                description: { type: Type.STRING, description: 'Resumo curto (1-2 frases) do que a skill faz e quando usar.' },
+                instructions: { type: Type.STRING, description: 'Corpo completo em Markdown com o passo a passo e regras da skill.' }
+            },
+            required: ['name', 'description', 'instructions']
+        }
     } as FunctionDeclaration
 };
 
