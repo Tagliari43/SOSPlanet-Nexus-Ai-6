@@ -890,6 +890,136 @@ const Arsenal: React.FC<ArsenalProps> = ({
                         </div>
                     </div>
                 )}
+
+                {/* AGENT SKILLS (PADRÃO ABERTO SKILL.MD) */}
+                {activeSubTab === 'skills' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
+                        <div className="lg:col-span-1 bg-zinc-900/60 border border-cyan-500/30 rounded-2xl p-6 shadow-xl h-fit">
+                            <h3 className="text-lg font-bold text-cyan-400 mb-2 flex items-center gap-2">
+                                <span>📥</span> Importar Agent Skill
+                            </h3>
+                            <p className="text-[11px] text-zinc-400 mb-4 leading-relaxed">
+                                Cole um link do GitHub (SKILL.md) ou o texto Markdown completo da habilidade. Blindagem automática contra vazamento de chaves ativa.
+                            </p>
+                            <form onSubmit={handleImportAgentSkill} className="flex flex-col gap-4">
+                                <div>
+                                    <label className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-1">
+                                        Nome / Slug (opcional se já houver no YAML)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="ex: web-researcher"
+                                        value={skillImportName}
+                                        onChange={e => setSkillImportName(e.target.value)}
+                                        className="w-full bg-black/40 border border-zinc-700 rounded-lg px-3 py-2 text-white text-xs outline-none focus:border-cyan-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-1">
+                                        URL do GitHub ou Conteúdo SKILL.md
+                                    </label>
+                                    <textarea
+                                        rows={8}
+                                        placeholder="https://github.com/.../SKILL.md ou cole o YAML + instruções Markdown aqui"
+                                        value={skillImportInput}
+                                        onChange={e => setSkillImportInput(e.target.value)}
+                                        className="w-full bg-black/40 border border-zinc-700 rounded-lg px-3 py-2 text-cyan-200 font-mono text-[11px] outline-none focus:border-cyan-500 custom-scrollbar"
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={isImportingSkill || !skillImportInput.trim()}
+                                    className="bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-black uppercase text-xs py-3 rounded-xl transition-all shadow-lg"
+                                >
+                                    {isImportingSkill ? 'Validando e Gravando...' : 'Importar & Salvar no GitHub'}
+                                </button>
+                            </form>
+                        </div>
+
+                        <div className="lg:col-span-2 space-y-4">
+                            <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div>
+                                    <h3 className="text-base font-black text-white flex items-center gap-2">
+                                        <span>📚</span> Catálogo em .agents/skills/ ({agentSkills.length})
+                                    </h3>
+                                    <p className="text-xs text-zinc-400">
+                                        Carregamento Progressivo: apenas nome e descrição vão no prompt inicial; o manual completo é lido sob demanda.
+                                    </p>
+                                </div>
+                                <button
+                                    onClick={handleSyncAgentSkills}
+                                    disabled={isSyncingSkills}
+                                    className="px-4 py-2.5 rounded-xl bg-cyan-900/40 hover:bg-cyan-800/60 border border-cyan-500/40 text-cyan-300 font-black uppercase text-[10px] tracking-wider transition-all whitespace-nowrap disabled:opacity-50"
+                                >
+                                    {isSyncingSkills ? 'Sincronizando...' : '🔄 Sincronizar GitHub'}
+                                </button>
+                            </div>
+
+                            {skillStatusMsg && (
+                                <div className="bg-cyan-950/30 border border-cyan-500/40 rounded-xl px-4 py-3 text-xs text-cyan-200 font-mono">
+                                    {skillStatusMsg}
+                                </div>
+                            )}
+
+                            {agentSkills.length === 0 ? (
+                                <div className="bg-zinc-900/40 border border-dashed border-zinc-700 rounded-2xl p-8 text-center text-zinc-400 text-xs">
+                                    Nenhuma skill no cache local ainda. Clique em <strong className="text-cyan-300">Sincronizar GitHub</strong> para carregar as habilidades de <code className="text-cyan-300">.agents/skills/</code>.
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    {agentSkills.map(skill => (
+                                        <div key={skill.name} className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                            <div className="space-y-1">
+                                                <div className="flex items-center gap-2 flex-wrap">
+                                                    <h4 className="font-black text-white text-sm">{skill.name}</h4>
+                                                    <span className={`text-[9px] font-black px-2 py-0.5 rounded border uppercase ${skill.enabled ? 'bg-emerald-950/40 border-emerald-500/50 text-emerald-300' : 'bg-zinc-800 border-zinc-600 text-zinc-400'}`}>
+                                                        {skill.enabled ? 'Ativa' : 'Desativada'}
+                                                    </span>
+                                                </div>
+                                                <p className="text-xs text-zinc-300">{skill.description}</p>
+                                                <p className="text-[10px] text-zinc-500 font-mono">{skill.path}</p>
+                                            </div>
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <button
+                                                    onClick={() => handleToggleAgentSkill(skill)}
+                                                    className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border transition-all ${skill.enabled ? 'bg-zinc-800 border-zinc-600 text-zinc-300 hover:text-white' : 'bg-emerald-900/30 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900/50'}`}
+                                                >
+                                                    {skill.enabled ? 'Desativar' : 'Ativar'}
+                                                </button>
+                                                <button
+                                                    onClick={() => handleInspectAgentSkill(skill.name)}
+                                                    className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase bg-cyan-900/40 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-800/60 transition-all"
+                                                >
+                                                    Ver Manual
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {selectedSkillDetail && (
+                                <div className="bg-zinc-950/80 border border-cyan-500/40 rounded-2xl p-5 space-y-3">
+                                    <div className="flex items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+                                        <div>
+                                            <h4 className="text-sm font-black text-cyan-300 uppercase">Manual Completo: {selectedSkillDetail.name}</h4>
+                                            <p className="text-[10px] text-zinc-500 font-mono">{selectedSkillDetail.path}</p>
+                                        </div>
+                                        <button
+                                            onClick={() => setSelectedSkillDetail(null)}
+                                            className="px-3 py-1 rounded-lg text-[10px] font-black uppercase bg-zinc-800 text-zinc-300 hover:text-white"
+                                        >
+                                            Fechar
+                                        </button>
+                                    </div>
+                                    <pre className="whitespace-pre-wrap text-xs text-zinc-200 font-mono bg-black/50 border border-zinc-800 rounded-xl p-4 max-h-80 overflow-y-auto custom-scrollbar">
+                                        {selectedSkillDetail.body}
+                                    </pre>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
