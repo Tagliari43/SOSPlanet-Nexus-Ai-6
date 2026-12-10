@@ -4,6 +4,15 @@ import { Eye, EyeOff } from 'lucide-react';
 import { loadFromStorage, saveToStorage } from '../utils/storage';
 import { loadApiKeys } from '../utils/keys';
 import { ReconProbe } from '../hooks/useOrchestrator';
+import {
+    SkillSummary,
+    SkillDetail,
+    getCachedSkillCatalog,
+    syncSkillsFromGitHub,
+    activateSkill,
+    toggleSkillEnabled,
+    importSkillFromTextOrUrl
+} from '../services/skillService';
 
 export interface UserApiKey {
     id: string;
