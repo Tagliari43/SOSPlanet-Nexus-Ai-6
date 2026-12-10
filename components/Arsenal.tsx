@@ -261,6 +261,75 @@ const Arsenal: React.FC<ArsenalProps> = ({
         addLogEntry(`Motor local '${newName}' registrado no arsenal.`, 'Arsenal');
     };
 
+    useEffect(() => {
+        const handleSkillsUpdated = (event: Event) => {
+            const customEvent = event as CustomEvent<{ catalog?: SkillSummary[] }>;
+            if (Array.isArray(customEvent.detail?.catalog)) {
+                setAgentSkills(customEvent.detail.catalog);
+            } else {
+                setAgentSkills(getCachedSkillCatalog());
+            }
+        };
+        window.addEventListener('agent-skills-change', handleSkillsUpdated);
+        if (getCachedSkillCatalog().length === 0) {
+            syncSkillsFromGitHub().then(setAgentSkills).catch(() => {});
+        }
+        return () => window.removeEventListener('agent-skills-change', handleSkillsUpdated);
+    }, []);
+
+    const handleSyncAgentSkills = async () => {
+        setIsSyncingSkills(true);
+        setSkillStatusMsg('');
+        try {
+            const catalog = await syncSkillsFromGitHub();
+            setAgentSkills(catalog);
+            setSkillStatusMsg(`Sincronizado: ${catalog.length} Agent Skill(s) encontrada(s) em .agents/skills/.`);
+            addLogEntry(`Sincronizadas ${catalog.length} Agent Skills do GitHub.`, 'Arsenal');
+        } catch (err: any) {
+            setSkillStatusMsg(`Erro ao sincronizar: ${err?.message || 'falha desconhecida'}`);
+        } finally {
+            setIsSyncingSkills(false);
+        }
+    };
+
+    const handleToggleAgentSkill = (skill: SkillSummary) => {
+        const updated = toggleSkillEnabled(skill.name, !skill.enabled);
+        setAgentSkills(updated);
+        if (selectedSkillDetail?.name === skill.name) {
+            setSelectedSkillDetail(prev => (prev ? { ...prev, enabled: !skill.enabled } : null));
+        }
+        addLogEntry(`Agent Skill '${skill.name}' ${!skill.enabled ? 'ativada' : 'desativada'}.`, 'Arsenal');
+    };
+
+    const handleInspectAgentSkill = async (skillName: string) => {
+        setSkillStatusMsg('');
+        try {
+            const detail = await activateSkill(skillName);
+            setSelectedSkillDetail(detail);
+        } catch (err: any) {
+            setSkillStatusMsg(`Aviso: ${err?.message || 'não foi possível abrir o manual.'}`);
+        }
+    };
+
+    const handleImportAgentSkill = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!skillImportInput.trim()) return;
+        setIsImportingSkill(true);
+        setSkillStatusMsg('');
+        try {
+            const saved = await importSkillFromTextOrUrl(skillImportInput, skillImportName.trim() || 'custom-skill');
+            setAgentSkills(getCachedSkillCatalog());
+            setSkillImportInput('');
+            setSkillImportName('');
+            setSkillStatusMsg(`Skill '${saved.name}' salva com segurança em .agents/skills/${saved.name}/SKILL.md!`);
+            addLogEntry(`Nova Agent Skill '${saved.name}' importada no Santuário.`, 'Arsenal');
+        } catch (err: any) {
+            setSkillStatusMsg(`Bloqueio/Erro na importação: ${err?.message || 'verifique o formato SKILL.md.'}`);
+        } finally {
+            setIsImportingSkill(false);
+        }
+    };
+
     return (
         <div className="border border-emerald-700/50 bg-zinc-800/20 rounded-b-xl rounded-r-xl p-4 sm:p-6 h-full overflow-y-auto flex flex-col gap-6 custom-scrollbar">
             <header className="flex flex-col md:flex-row justify-between items-center border-b border-emerald-800/50 pb-4 gap-4">
@@ -278,6 +347,7 @@ const Arsenal: React.FC<ArsenalProps> = ({
                     <button onClick={() => setActiveSubTab('connector')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeSubTab === 'connector' ? 'bg-blue-600 text-white shadow-lg' : 'text-zinc-500 hover:text-zinc-300'}`}>Conector</button>
                     <button onClick={() => setActiveSubTab('factory')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap border ${activeSubTab === 'factory' ? 'bg-indigo-600 border-indigo-400 text-white shadow-[0_0_15px_rgba(99,102,241,0.4)]' : 'border-indigo-900/40 text-indigo-400 hover:text-indigo-200'}`}>Fábrica de Ferramentas ✨</button>
                     <button onClick={() => setActiveSubTab('tools')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeSubTab === 'tools' ? 'bg-purple-600 text-white shadow-lg' : 'text-zinc-500 hover:text-zinc-300'}`}>Ferramentas</button>
+                    <button onClick={() => setActiveSubTab('skills')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap border ${activeSubTab === 'skills' ? 'bg-cyan-600 border-cyan-400 text-white shadow-[0_0_15px_rgba(6,182,212,0.4)]' : 'border-cyan-900/40 text-cyan-400 hover:text-cyan-200'}`}>Agent Skills 📚</button>
                     <button onClick={() => setActiveSubTab('keys')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeSubTab === 'keys' ? 'bg-amber-600 text-white shadow-lg' : 'text-zinc-500 hover:text-zinc-300'}`}>Cofre de Chaves</button>
                     <button onClick={() => setActiveSubTab('models')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeSubTab === 'models' ? 'bg-emerald-600 text-white shadow-lg' : 'text-zinc-500 hover:text-zinc-300'}`}>Motores</button>
                     <button onClick={() => setActiveSubTab('autonomy')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap border ${activeSubTab === 'autonomy' ? 'bg-red-900/50 border-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.4)]' : 'border-transparent text-zinc-500 hover:text-red-400'}`}>Núcleo de Autonomia</button>
