@@ -1398,7 +1398,7 @@ NUNCA finja ser o Nexus. Se o Guardião pedir para o Nexus voltar, use a ferrame
                             recentHistory,
                             apiKeys,
                             addLogEntry,
-                            functionTools,
+                            activeFunctionTools,
                             async (name, args) => onToolRequest(name, args, 'Nexus'),
                             false
                         );
