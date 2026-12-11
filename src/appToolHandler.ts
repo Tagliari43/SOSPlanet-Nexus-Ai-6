@@ -122,4 +122,7 @@ export async function executeSovereignTool(
             return await invokeActiveAgent(`Realize uma busca e resuma: ${args.query}`, activeAgentId, userApiKeys);
         } catch (err: any) { return `Falha no sonar: ${err.message}`; }
     }
+
+    const customResult = await executeCustomSovereignTool(tool, args, userApiKeys, addLogEntry);
+    if (customResult !== null) return customResult;
 }
