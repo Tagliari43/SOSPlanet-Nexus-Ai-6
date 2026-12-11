@@ -16,6 +16,7 @@ import { executeNvidiaTask } from '../services/nvidiaService';
 import { isSOSRouterModeEnabled, setSOSRouterMode, executeSOSRouterCascade } from '../services/sosRouterService';
 import { loadApiKeys } from '../utils/keys';
 import { buildLightweightSkillsPrompt, syncSkillsFromGitHub } from '../services/skillService';
+import { getMergedSovereignTools } from '../services/customToolService';
 
 import { useAgent } from '../contexts/AgentContext';
 
