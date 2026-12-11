@@ -6,6 +6,7 @@ import type { EssenceFile, MemoryEntry, EncyclopediaEntry } from '../components/
 import type { SatelliteData } from '../services/earthEngineService';
 import { generateSanctuaryBlueprint } from '../services/blueprintService';
 import { executeExternalOrMemoryTool } from './appToolGitHub';
+import { executeCustomSovereignTool } from '../services/customToolService';
 
 export interface SovereignToolDeps {
     activeAgentId: string;
