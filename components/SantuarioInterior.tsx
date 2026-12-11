@@ -1262,6 +1262,8 @@ NUNCA finja ser o Nexus. Se o Guardião pedir para o Nexus voltar, use a ferrame
                     parts: m.parts
                 }));
 
+                const activeFunctionTools = getMergedSovereignTools(functionTools);
+
                 // Se for um teste de estresse simulado explícito no SOSRouter, executa a simulação
                 if (isStressTestRequest) {
                     addLogEntry("SOSRouter: Iniciando Sensor de Convergência & Simulação de Estresse...", "SOSRouter");
@@ -1271,7 +1273,7 @@ NUNCA finja ser o Nexus. Se o Guardião pedir para o Nexus voltar, use a ferrame
                         recentHistory,
                         apiKeys,
                         addLogEntry,
-                        functionTools,
+                        activeFunctionTools,
                         async (name, args) => onToolRequest(name, args, 'Nexus'),
                         true
                     );
@@ -1299,7 +1301,7 @@ NUNCA finja ser o Nexus. Se o Guardião pedir para o Nexus voltar, use a ferrame
                             try {
                                 const localChat = genAI.chats.create({
                                     model: modelName,
-                                    config: { systemInstruction, tools: functionTools },
+                                    config: { systemInstruction, tools: activeFunctionTools },
                                     history: recentHistory
                                 });
 
