@@ -231,5 +231,50 @@ export async function executeExternalOrMemoryTool(
             return `Skill '${saved.name}' criada e gravada com segurança em ${saved.path}!`;
         } catch (err: any) { return `Erro no Skill-Creator: ${err.message}`; }
     }
+    if (tool === 'listMcpServers') {
+        addLogEntry('Listando servidores MCP remotos do Arsenal...', 'MCP');
+        try {
+            const { getMcpServers } = await import('../services/mcpService');
+            const servers = getMcpServers();
+            if (servers.length === 0) {
+                return 'Nenhum servidor MCP cadastrado ainda. Peça ao Guardião para adicionar um servidor HTTPS na aba Arsenal -> MCP.';
+            }
+            return JSON.stringify(
+                servers.map((s) => ({
+                    id: s.id,
+                    name: s.name,
+                    url: s.url,
+                    enabled: s.enabled,
+                    tools: (s.tools || []).map((t) => ({
+                        name: t.name,
+                        description: t.description,
+                        inputSchema: t.inputSchema
+                    }))
+                })),
+                null,
+                2
+            );
+        } catch (err: any) { return `Erro ao listar servidores MCP: ${err.message}`; }
+    }
+    if (tool === 'callMcpTool') {
+        addLogEntry(`MCP: Executando '${args.toolName}' em '${args.server}'...`, 'MCP');
+        try {
+            let parsedArgs: Record<string, any> = {};
+            if (typeof args.argumentsJson === 'string' && args.argumentsJson.trim()) {
+                try {
+                    const obj = JSON.parse(args.argumentsJson);
+                    if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+                        parsedArgs = obj;
+                    }
+                } catch {
+                    return 'Erro: argumentsJson precisa ser um objeto JSON válido.';
+                }
+            } else if (args.arguments && typeof args.arguments === 'object') {
+                parsedArgs = args.arguments;
+            }
+            const { callMcpServerTool } = await import('../services/mcpService');
+            return await callMcpServerTool(args.server || '', args.toolName || '', parsedArgs, userApiKeys);
+        } catch (err: any) { return `Erro na chamada MCP '${args.toolName}': ${err.message}`; }
+    }
     return null;
 }
