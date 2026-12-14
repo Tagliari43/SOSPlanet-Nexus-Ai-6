@@ -17,6 +17,7 @@ import { isSOSRouterModeEnabled, setSOSRouterMode, executeSOSRouterCascade } fro
 import { loadApiKeys } from '../utils/keys';
 import { buildLightweightSkillsPrompt, syncSkillsFromGitHub } from '../services/skillService';
 import { getMergedSovereignTools } from '../services/customToolService';
+import { buildLightweightMcpPrompt } from '../services/mcpService';
 
 import { useAgent } from '../contexts/AgentContext';
 
