@@ -13,6 +13,13 @@ import {
     toggleSkillEnabled,
     importSkillFromTextOrUrl
 } from '../services/skillService';
+import {
+    McpServerConfig,
+    getMcpServers,
+    discoverMcpServer,
+    toggleMcpServerEnabled,
+    removeMcpServer
+} from '../services/mcpService';
 
 export interface UserApiKey {
     id: string;
