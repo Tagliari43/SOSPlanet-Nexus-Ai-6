@@ -1101,6 +1101,167 @@ const Arsenal: React.FC<ArsenalProps> = ({
                         </div>
                     </div>
                 )}
+
+                {/* CONECTORES MCP REMOTOS (HTTPS) */}
+                {activeSubTab === 'mcp' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-fade-in">
+                        <div className="lg:col-span-1 bg-zinc-900/60 border border-teal-500/30 rounded-2xl p-6 shadow-xl h-fit">
+                            <h3 className="text-lg font-bold text-teal-400 mb-2 flex items-center gap-2">
+                                <span>🔌</span> Conectar Servidor MCP
+                            </h3>
+                            <p className="text-[11px] text-zinc-400 mb-3 leading-relaxed">
+                                Conecte servidores MCP remotos via <strong>HTTPS</strong> através da ponte serverless segura <code className="text-teal-300">/api/mcp</code>. Servidores locais (<code className="text-zinc-300">stdio/npx</code>) não rodam em ambiente serverless na nuvem.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setMcpName('Context7');
+                                    setMcpUrl('https://mcp.context7.com/mcp');
+                                    setMcpAuthKeyId('none');
+                                }}
+                                className="w-full mb-4 px-3 py-2 rounded-lg bg-teal-950/40 hover:bg-teal-900/40 border border-teal-500/30 text-teal-300 text-[10px] font-black uppercase tracking-wider transition-all"
+                            >
+                                ⚡ Preencher Preset: Context7 (Docs Públicas)
+                            </button>
+                            <form onSubmit={handleAddAndDiscoverMcp} className="flex flex-col gap-4">
+                                <div>
+                                    <label className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-1">
+                                        Nome do Conector (opcional)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="ex: Context7"
+                                        value={mcpName}
+                                        onChange={e => setMcpName(e.target.value)}
+                                        className="w-full bg-black/40 border border-zinc-700 rounded-lg px-3 py-2 text-white text-xs outline-none focus:border-teal-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-1">
+                                        URL HTTPS do Servidor MCP
+                                    </label>
+                                    <input
+                                        type="url"
+                                        required
+                                        placeholder="https://mcp.context7.com/mcp"
+                                        value={mcpUrl}
+                                        onChange={e => setMcpUrl(e.target.value)}
+                                        className="w-full bg-black/40 border border-zinc-700 rounded-lg px-3 py-2 text-teal-200 font-mono text-xs outline-none focus:border-teal-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-1">
+                                        Chave do Cofre (Opcional / Bearer)
+                                    </label>
+                                    <select
+                                        value={mcpAuthKeyId}
+                                        onChange={e => setMcpAuthKeyId(e.target.value)}
+                                        className="w-full bg-black/40 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-200 text-xs outline-none focus:border-teal-500"
+                                    >
+                                        <option value="none">Sem Autenticação (Público)</option>
+                                        {apiKeys.map(k => (
+                                            <option key={k.id} value={k.id}>{k.service}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={isSyncingMcp || !mcpUrl.trim()}
+                                    className="bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-white font-black uppercase text-xs py-3 rounded-xl transition-all shadow-lg"
+                                >
+                                    {isSyncingMcp ? 'Descobrindo Ferramentas...' : 'Conectar & Descobrir Ferramentas'}
+                                </button>
+                            </form>
+                        </div>
+
+                        <div className="lg:col-span-2 space-y-4">
+                            <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div>
+                                    <h3 className="text-base font-black text-white flex items-center gap-2">
+                                        <span>🔌</span> Conectores MCP Remotos ({mcpServers.length})
+                                    </h3>
+                                    <p className="text-xs text-zinc-400">
+                                        Ferramentas descobertas via protocolo universal JSON-RPC 2.0 e disponibilizadas para a Nexus no chat.
+                                    </p>
+                                </div>
+                            </div>
+
+                            {mcpStatusMsg && (
+                                <div className="bg-teal-950/30 border border-teal-500/40 rounded-xl px-4 py-3 text-xs text-teal-200 font-mono">
+                                    {mcpStatusMsg}
+                                </div>
+                            )}
+
+                            {mcpServers.length === 0 ? (
+                                <div className="bg-zinc-900/40 border border-dashed border-zinc-700 rounded-2xl p-8 text-center text-zinc-400 text-xs">
+                                    Nenhum servidor MCP conectado ainda. Use o preset <strong className="text-teal-300">Context7</strong> ao lado ou informe a URL HTTPS do seu servidor MCP.
+                                </div>
+                            ) : (
+                                <div className="space-y-4">
+                                    {mcpServers.map(server => (
+                                        <div key={server.id} className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-5 space-y-3">
+                                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                                <div className="space-y-1">
+                                                    <div className="flex items-center gap-2 flex-wrap">
+                                                        <h4 className="font-black text-white text-sm">{server.name}</h4>
+                                                        <span className={`text-[9px] font-black px-2 py-0.5 rounded border uppercase ${server.enabled ? 'bg-emerald-950/40 border-emerald-500/50 text-emerald-300' : 'bg-zinc-800 border-zinc-600 text-zinc-400'}`}>
+                                                            {server.enabled ? 'Ativo' : 'Desativado'}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-[11px] text-teal-300 font-mono break-all">{server.url}</p>
+                                                    {server.description && (
+                                                        <p className="text-xs text-zinc-400">{server.description}</p>
+                                                    )}
+                                                </div>
+                                                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                                                    <button
+                                                        onClick={() => handleRefreshMcpServer(server)}
+                                                        disabled={isSyncingMcp}
+                                                        className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase bg-teal-900/40 border border-teal-500/40 text-teal-300 hover:bg-teal-800/60 transition-all disabled:opacity-50"
+                                                    >
+                                                        🔄 Atualizar
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleToggleMcpServer(server)}
+                                                        className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase border transition-all ${server.enabled ? 'bg-zinc-800 border-zinc-600 text-zinc-300 hover:text-white' : 'bg-emerald-900/30 border-emerald-500/50 text-emerald-300'}`}
+                                                    >
+                                                        {server.enabled ? 'Desativar' : 'Ativar'}
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleRemoveMcpServer(server)}
+                                                        className="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase bg-red-950/30 border border-red-500/30 text-red-300 hover:bg-red-900/40 transition-all"
+                                                    >
+                                                        Remover
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="border-t border-zinc-800 pt-3">
+                                                <p className="text-[10px] font-black text-zinc-500 uppercase tracking-wider mb-2">
+                                                    Ferramentas Descobertas ({server.tools.length})
+                                                </p>
+                                                {server.tools.length === 0 ? (
+                                                    <p className="text-xs text-zinc-500">Nenhuma ferramenta retornada por este servidor.</p>
+                                                ) : (
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                                        {server.tools.map(t => (
+                                                            <div key={t.name} className="bg-black/40 border border-zinc-800 rounded-xl p-2.5">
+                                                                <div className="text-xs font-mono font-bold text-teal-300">{t.name}</div>
+                                                                {t.description && (
+                                                                    <p className="text-[11px] text-zinc-400 mt-1 line-clamp-2">{t.description}</p>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
