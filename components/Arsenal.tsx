@@ -66,7 +66,7 @@ interface ArsenalProps {
 
 const ARSENAL_MODELS_KEY = 'sovereign_local_models';
 
-type ArsenalSubTab = 'connector' | 'factory' | 'tools' | 'skills' | 'keys' | 'models' | 'autonomy';
+type ArsenalSubTab = 'connector' | 'factory' | 'tools' | 'skills' | 'mcp' | 'keys' | 'models' | 'autonomy';
 
 const Arsenal: React.FC<ArsenalProps> = ({ 
     addLogEntry, 
@@ -85,6 +85,12 @@ const Arsenal: React.FC<ArsenalProps> = ({
     const [skillImportName, setSkillImportName] = useState('');
     const [skillStatusMsg, setSkillStatusMsg] = useState('');
     const [selectedSkillDetail, setSelectedSkillDetail] = useState<SkillDetail | null>(null);
+    const [mcpServers, setMcpServers] = useState<McpServerConfig[]>(() => getMcpServers());
+    const [mcpName, setMcpName] = useState('');
+    const [mcpUrl, setMcpUrl] = useState('');
+    const [mcpAuthKeyId, setMcpAuthKeyId] = useState('none');
+    const [isSyncingMcp, setIsSyncingMcp] = useState(false);
+    const [mcpStatusMsg, setMcpStatusMsg] = useState('');
     const [models, setModels] = useState<LocalModel[]>(() => 
         loadFromStorage<LocalModel[]>(ARSENAL_MODELS_KEY, [])
     );
