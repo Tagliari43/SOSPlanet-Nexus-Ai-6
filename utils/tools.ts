@@ -570,6 +570,26 @@ export const SovereignToolFunctions = {
             },
             required: ['name', 'description', 'instructions']
         }
+    } as FunctionDeclaration,
+
+    listMcpServers: {
+        name: 'listMcpServers',
+        description: 'MCP: Lista os servidores MCP remotos cadastrados no Arsenal e detalha suas ferramentas e parâmetros (inputSchema).',
+        parameters: { type: Type.OBJECT, properties: {} }
+    } as FunctionDeclaration,
+
+    callMcpTool: {
+        name: 'callMcpTool',
+        description: 'MCP: Executa uma ferramenta de um servidor MCP remoto ativo via ponte serverless /api/mcp.',
+        parameters: {
+            type: Type.OBJECT,
+            properties: {
+                server: { type: Type.STRING, description: 'Nome, id ou URL do servidor MCP cadastrado (ex: "Context7").' },
+                toolName: { type: Type.STRING, description: 'Nome exato da ferramenta MCP a executar.' },
+                argumentsJson: { type: Type.STRING, description: 'Objeto JSON em texto com os argumentos da ferramenta (ex: "{\"query\":\"react hooks\"}").' }
+            },
+            required: ['server', 'toolName']
+        }
     } as FunctionDeclaration
 };
 
