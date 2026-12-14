@@ -343,6 +343,73 @@ const Arsenal: React.FC<ArsenalProps> = ({
         }
     };
 
+    useEffect(() => {
+        const handleMcpUpdated = (event: Event) => {
+            const customEvent = event as CustomEvent<{ servers?: McpServerConfig[] }>;
+            if (Array.isArray(customEvent.detail?.servers)) {
+                setMcpServers(customEvent.detail.servers);
+            } else {
+                setMcpServers(getMcpServers());
+            }
+        };
+        window.addEventListener('mcp-servers-change', handleMcpUpdated);
+        return () => window.removeEventListener('mcp-servers-change', handleMcpUpdated);
+    }, []);
+
+    const handleAddAndDiscoverMcp = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!mcpUrl.trim()) return;
+        setIsSyncingMcp(true);
+        setMcpStatusMsg('');
+        try {
+            const connected = await discoverMcpServer(mcpUrl.trim(), {
+                name: mcpName.trim() || undefined,
+                authKeyId: mcpAuthKeyId,
+                userApiKeys: apiKeys
+            });
+            setMcpServers(getMcpServers());
+            setMcpName('');
+            setMcpUrl('');
+            setMcpStatusMsg(`Servidor MCP '${connected.name}' conectado! ${connected.tools.length} ferramenta(s) descoberta(s).`);
+            addLogEntry(`Servidor MCP '${connected.name}' conectado (${connected.tools.length} ferramentas).`, 'MCP');
+        } catch (err: any) {
+            setMcpStatusMsg(`Falha MCP: ${err?.message || 'verifique a URL HTTPS do servidor.'}`);
+        } finally {
+            setIsSyncingMcp(false);
+        }
+    };
+
+    const handleRefreshMcpServer = async (server: McpServerConfig) => {
+        setIsSyncingMcp(true);
+        setMcpStatusMsg('');
+        try {
+            const updated = await discoverMcpServer(server.url, {
+                id: server.id,
+                name: server.name,
+                authKeyId: server.authKeyId,
+                userApiKeys: apiKeys
+            });
+            setMcpServers(getMcpServers());
+            setMcpStatusMsg(`Servidor '${updated.name}' atualizado (${updated.tools.length} ferramentas).`);
+        } catch (err: any) {
+            setMcpStatusMsg(`Erro ao atualizar '${server.name}': ${err?.message || 'falha de conexão.'}`);
+        } finally {
+            setIsSyncingMcp(false);
+        }
+    };
+
+    const handleToggleMcpServer = (server: McpServerConfig) => {
+        const updated = toggleMcpServerEnabled(server.id, !server.enabled);
+        setMcpServers(updated);
+        addLogEntry(`Servidor MCP '${server.name}' ${!server.enabled ? 'ativado' : 'desativado'}.`, 'MCP');
+    };
+
+    const handleRemoveMcpServer = (server: McpServerConfig) => {
+        const updated = removeMcpServer(server.id);
+        setMcpServers(updated);
+        addLogEntry(`Servidor MCP '${server.name}' removido do Arsenal.`, 'MCP');
+    };
+
     return (
         <div className="border border-emerald-700/50 bg-zinc-800/20 rounded-b-xl rounded-r-xl p-4 sm:p-6 h-full overflow-y-auto flex flex-col gap-6 custom-scrollbar">
             <header className="flex flex-col md:flex-row justify-between items-center border-b border-emerald-800/50 pb-4 gap-4">
@@ -361,6 +428,7 @@ const Arsenal: React.FC<ArsenalProps> = ({
                     <button onClick={() => setActiveSubTab('factory')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap border ${activeSubTab === 'factory' ? 'bg-indigo-600 border-indigo-400 text-white shadow-[0_0_15px_rgba(99,102,241,0.4)]' : 'border-indigo-900/40 text-indigo-400 hover:text-indigo-200'}`}>Fábrica de Ferramentas ✨</button>
                     <button onClick={() => setActiveSubTab('tools')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeSubTab === 'tools' ? 'bg-purple-600 text-white shadow-lg' : 'text-zinc-500 hover:text-zinc-300'}`}>Ferramentas</button>
                     <button onClick={() => setActiveSubTab('skills')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap border ${activeSubTab === 'skills' ? 'bg-cyan-600 border-cyan-400 text-white shadow-[0_0_15px_rgba(6,182,212,0.4)]' : 'border-cyan-900/40 text-cyan-400 hover:text-cyan-200'}`}>Agent Skills 📚</button>
+                    <button onClick={() => setActiveSubTab('mcp')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap border ${activeSubTab === 'mcp' ? 'bg-teal-600 border-teal-400 text-white shadow-[0_0_15px_rgba(20,184,166,0.4)]' : 'border-teal-900/40 text-teal-400 hover:text-teal-200'}`}>MCP 🔌</button>
                     <button onClick={() => setActiveSubTab('keys')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeSubTab === 'keys' ? 'bg-amber-600 text-white shadow-lg' : 'text-zinc-500 hover:text-zinc-300'}`}>Cofre de Chaves</button>
                     <button onClick={() => setActiveSubTab('models')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap ${activeSubTab === 'models' ? 'bg-emerald-600 text-white shadow-lg' : 'text-zinc-500 hover:text-zinc-300'}`}>Motores</button>
                     <button onClick={() => setActiveSubTab('autonomy')} className={`px-4 py-2 rounded-md text-[10px] font-black uppercase transition-all whitespace-nowrap border ${activeSubTab === 'autonomy' ? 'bg-red-900/50 border-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.4)]' : 'border-transparent text-zinc-500 hover:text-red-400'}`}>Núcleo de Autonomia</button>
