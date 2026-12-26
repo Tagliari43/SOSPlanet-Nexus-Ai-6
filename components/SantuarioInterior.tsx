@@ -347,57 +347,62 @@ const SantuarioInterior: React.FC<SantuarioInteriorProps> = ({
 
             // 2. Síntese Web Nativa Fluente e Contínua (Sem cortes no meio da frase, voz feminina dinâmica)
             if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                // Divide em sentenças para evitar o bug de corte por tempo/buffer do navegador
-                const sentences = cleanText.match(/[^.!?;\n]+[.!?;\n]+|[^.!?;\n]+$/g) || [cleanText];
+                const rawSentences = cleanText.match(/[^.!?;\n]+[.!?;\n]+|[^.!?;\n]+$/g) || [cleanText];
+                const chunks: string[] = [];
+                for (const raw of rawSentences) {
+                    const s = raw.trim();
+                    if (!s) continue;
+                    if (s.length <= 200) {
+                        chunks.push(s);
+                    } else {
+                        const words = s.split(/\s+/);
+                        let buf = '';
+                        for (const w of words) {
+                            if ((buf + ' ' + w).trim().length > 200) {
+                                if (buf.trim()) chunks.push(buf.trim());
+                                buf = w;
+                            } else {
+                                buf = (buf + ' ' + w).trim();
+                            }
+                        }
+                        if (buf.trim()) chunks.push(buf.trim());
+                    }
+                }
+
                 const voices = window.speechSynthesis.getVoices();
-                
-                // Prioriza vozes femininas brasileiras (Google, Microsoft, Luciana, Maria, Letícia, etc.)
                 const ptBrVoices = voices.filter(v => v.lang.includes('pt-BR') || v.lang.includes('pt_BR') || v.lang.includes('pt'));
-                const femalePtBrVoice = ptBrVoices.find(v => 
+                const femalePtBrVoice = ptBrVoices.find(v =>
                     /google|luciana|maria|vitória|vitoria|francisca|leticia|letícia|heloisa|female|feminina/i.test(v.name)
                 ) || ptBrVoices[0];
 
+                if ((window as any).__nexusTtsKeepAlive) {
+                    clearInterval((window as any).__nexusTtsKeepAlive);
+                }
+
                 let currentIndex = 0;
 
-                const speakNextSentence = () => {
-                    if (currentIndex >= sentences.length) {
-                        setIsSpeakingMessageId(null);
-                        setIsNexusSpeaking(false);
-                        return;
+                const finishSpeech = () => {
+                    if ((window as any).__nexusTtsKeepAlive) {
+                        clearInterval((window as any).__nexusTtsKeepAlive);
+                        (window as any).__nexusTtsKeepAlive = null;
                     }
-
-                    const sentenceText = sentences[currentIndex].trim();
-                    if (!sentenceText) {
-                        currentIndex++;
-                        speakNextSentence();
-                        return;
-                    }
-
-                    const utterance = new SpeechSynthesisUtterance(sentenceText);
-                    utterance.lang = 'pt-BR';
-                    utterance.rate = 1.15; // Ritmo dinâmico, ágil e fluente (não lento)
-                    utterance.pitch = 1.05; // Timbre feminino límpido e agradável
-
-                    if (femalePtBrVoice) {
-                        utterance.voice = femalePtBrVoice;
-                    }
-
-                    utterance.onend = () => {
-                        currentIndex++;
-                        speakNextSentence();
-                    };
-
-                    utterance.onerror = (e) => {
-                        console.warn("Erro no SpeechSynthesis Utterance:", e);
-                        currentIndex++;
-                        speakNextSentence();
-                    };
-
-                    window.speechSynthesis.speak(utterance);
+                    (window as any).__nexusActiveUtterance = null;
+                    setIsSpeakingMessageId(null);
+                    setIsNexusSpeaking(false);
                 };
 
-                speakNextSentence();
-                return;
+                const speakNextChunk = () => {
+                    if (currentIndex >= chunks.length) {
+                        finishSpeech();
+                        return;
+                    }
+
+                    const chunkText = chunks[currentIndex];
+                    const utterance = new SpeechSynthesisUtterance(chunkText);
+                    (window as any).__nexusActiveUtterance = utterance;
+                    utterance.lang = 'pt-BR';
+                    utterance.rate = 1.15;
+                    utterance.pitch = 1.05;
 
                     if (femalePtBrVoice) {
                         utterance.voice = femalePtBrVoice;
@@ -405,29 +410,33 @@ const SantuarioInterior: React.FC<SantuarioInteriorProps> = ({
 
                     utterance.onend = () => {
                         currentIndex++;
-                        speakNextSentence();
+                        speakNextChunk();
                     };
 
                     utterance.onerror = (e) => {
+                        if (e.error === 'canceled' || e.error === 'interrupted') {
+                            finishSpeech();
+                            return;
+                        }
                         console.warn("Erro no fragmento de voz:", e);
                         currentIndex++;
-                        speakNextSentence();
+                        speakNextChunk();
                     };
 
                     window.speechSynthesis.speak(utterance);
                 };
 
-                // Manter síntese acordada em navegadores baseados em Chromium
-                const keepAliveInterval = setInterval(() => {
+                (window as any).__nexusTtsKeepAlive = setInterval(() => {
                     if (typeof window !== 'undefined' && window.speechSynthesis.speaking) {
                         window.speechSynthesis.pause();
                         window.speechSynthesis.resume();
-                    } else {
-                        clearInterval(keepAliveInterval);
+                    } else if ((window as any).__nexusTtsKeepAlive) {
+                        clearInterval((window as any).__nexusTtsKeepAlive);
+                        (window as any).__nexusTtsKeepAlive = null;
                     }
                 }, 10000);
 
-                speakNextSentence();
+                speakNextChunk();
                 return;
             }
 
