@@ -276,5 +276,21 @@ export async function executeExternalOrMemoryTool(
             return await callMcpServerTool(args.server || '', args.toolName || '', parsedArgs, userApiKeys);
         } catch (err: any) { return `Erro na chamada MCP '${args.toolName}': ${err.message}`; }
     }
+    if (tool === 'runClimateProbe') {
+        const regionLabel = String(args?.region || 'Amazônia (Base SOSPlanet)').trim();
+        addLogEntry(`Sonda Climática: coletando telemetria real para '${regionLabel}'...`, 'Sonda Climática');
+        try {
+            const params = new URLSearchParams();
+            if (args?.lat !== undefined && args?.lat !== null) params.set('lat', String(args.lat));
+            if (args?.lng !== undefined && args?.lng !== null) params.set('lng', String(args.lng));
+            if (regionLabel) params.set('region', regionLabel);
+            const resp = await fetch(`/api/climate-probe?${params.toString()}`);
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || data?.error) {
+                return `Falha na Sonda Climática (HTTP ${resp.status}): ${data?.error || 'erro desconhecido'}`;
+            }
+            return JSON.stringify(data, null, 2);
+        } catch (err: any) { return `Erro ao executar Sonda Climática: ${err.message}`; }
+    }
     return null;
 }
