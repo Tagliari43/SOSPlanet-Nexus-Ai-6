@@ -590,6 +590,19 @@ export const SovereignToolFunctions = {
             },
             required: ['server', 'toolName']
         }
+    } as FunctionDeclaration,
+
+    runClimateProbe: {
+        name: 'runClimateProbe',
+        description: 'Sonda Climática e Bio-Sustentabilidade em tempo real (/api/climate-probe): cruza Open-Meteo (clima e umidade do solo), qualidade do ar (PM2.5/CO/AQI), alertas reais de satélite NASA EONET e saldo real do token SOS na Algorand (ID 735028557).',
+        parameters: {
+            type: Type.OBJECT,
+            properties: {
+                lat: { type: Type.NUMBER, description: 'Latitude da região (opcional; padrão -3.46 Amazônia).' },
+                lng: { type: Type.NUMBER, description: 'Longitude da região (opcional; padrão -62.21 Amazônia).' },
+                region: { type: Type.STRING, description: 'Nome da região monitorada (ex: "Amazônia", "Cerrado", "Pantanal").' }
+            }
+        }
     } as FunctionDeclaration
 };
 
