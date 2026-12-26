@@ -297,53 +297,129 @@ const SantuarioInterior: React.FC<SantuarioInteriorProps> = ({
             const keys = loadApiKeys();
             const apiKey = keys.google || keys.googleKeys?.[0] || process.env.API_KEY;
 
+            const win = typeof window !== 'undefined' ? (window as any) : null;
+            const myRunId = win ? ((win.__nexusTtsRunId = (win.__nexusTtsRunId || 0) + 1)) : 1;
+            if (win?.__nexusActiveAudioSource) {
+                try { win.__nexusActiveAudioSource.stop(); } catch {}
+                win.__nexusActiveAudioSource = null;
+            }
+
             let playedGeminiAudio = false;
 
-            // 1. Tenta a Voz Feminina Oficial do Gemini ('Aoede' - melódica, calorosa, lúcida e fluente)
+            // 1. Tenta a Voz Feminina Oficial do Gemini ('Aoede' - leitura completa em blocos sem cortes)
             if (apiKey) {
                 const ai = new GoogleGenAI({ apiKey });
                 const ttsModels = ["gemini-2.5-flash-preview-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
-                
-                // Limita blocos caso o texto seja gigante, mas sem cortar frases
-                const textToSpeak = cleanText.length > 2500 ? cleanText.slice(0, 2500) + '.' : cleanText;
+                const maxChunkChars = 1500;
+                const rawParts = cleanText.match(/[^.!?;\n]+[.!?;\n]+|[^.!?;\n]+$/g) || [cleanText];
+                const geminiChunks: string[] = [];
+                let currentChunk = '';
 
-                for (const ttsModel of ttsModels) {
-                    try {
-                        const response = await ai.models.generateContent({
-                            model: ttsModel,
-                            contents: { parts: [{ text: `Fale com entonação fluente, natural, expressiva, ágil e calorosa em português brasileiro: ${textToSpeak}` }] },
-                            config: {
-                                responseModalities: [Modality.AUDIO],
-                                speechConfig: {
-                                    voiceConfig: {
-                                        prebuiltVoiceConfig: { voiceName: 'Aoede' },
+                for (const part of rawParts) {
+                    const trimmed = part.trim();
+                    if (!trimmed) continue;
+                    if ((currentChunk + ' ' + trimmed).trim().length <= maxChunkChars) {
+                        currentChunk = (currentChunk + ' ' + trimmed).trim();
+                    } else {
+                        if (currentChunk) geminiChunks.push(currentChunk);
+                        if (trimmed.length <= maxChunkChars) {
+                            currentChunk = trimmed;
+                        } else {
+                            const words = trimmed.split(/\s+/);
+                            currentChunk = '';
+                            for (const w of words) {
+                                if ((currentChunk + ' ' + w).trim().length > maxChunkChars) {
+                                    if (currentChunk) geminiChunks.push(currentChunk);
+                                    currentChunk = w;
+                                } else {
+                                    currentChunk = (currentChunk + ' ' + w).trim();
+                                }
+                            }
+                        }
+                    }
+                }
+                if (currentChunk) geminiChunks.push(currentChunk);
+
+                let ctx: AudioContext | null = null;
+                let preferredModel: string | null = null;
+
+                for (let ci = 0; ci < geminiChunks.length; ci++) {
+                    if (win && win.__nexusTtsRunId !== myRunId) break;
+                    const chunkText = geminiChunks[ci];
+                    const modelsOrder = preferredModel
+                        ? [preferredModel, ...ttsModels.filter(m => m !== preferredModel)]
+                        : ttsModels;
+
+                    let base64Audio: string | undefined;
+                    for (const ttsModel of modelsOrder) {
+                        try {
+                            const response = await ai.models.generateContent({
+                                model: ttsModel,
+                                contents: { parts: [{ text: `Fale com entonação fluente, natural, expressiva, ágil e calorosa em português brasileiro: ${chunkText}` }] },
+                                config: {
+                                    responseModalities: [Modality.AUDIO],
+                                    speechConfig: {
+                                        voiceConfig: {
+                                            prebuiltVoiceConfig: { voiceName: 'Aoede' },
+                                        },
                                     },
                                 },
-                            },
-                        });
-
-                        const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-                        if (base64Audio) {
-                            const ctx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
-                            const audioBuffer = await decodeAudioData(decode(base64Audio), ctx, 24000, 1);
-                            const source = ctx.createBufferSource();
-                            source.buffer = audioBuffer;
-                            source.connect(ctx.destination);
-                            source.onended = () => {
-                                setIsSpeakingMessageId(null);
-                                setIsNexusSpeaking(false);
-                            };
-                            source.start();
-                            playedGeminiAudio = true;
-                            break;
+                            });
+                            base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+                            if (base64Audio) {
+                                preferredModel = ttsModel;
+                                break;
+                            }
+                        } catch (ttsErr) {
+                            console.warn(`Tentativa TTS ${ttsModel} falhou:`, ttsErr);
                         }
-                    } catch (ttsErr) {
-                        console.warn(`Tentativa TTS ${ttsModel} falhou:`, ttsErr);
                     }
+
+                    if (!base64Audio) {
+                        if (ci === 0) break;
+                        continue;
+                    }
+
+                    if (win && win.__nexusTtsRunId !== myRunId) break;
+
+                    if (!ctx) {
+                        ctx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
+                    }
+
+                    const audioBuffer = await decodeAudioData(decode(base64Audio), ctx, 24000, 1);
+                    if (win && win.__nexusTtsRunId !== myRunId) break;
+
+                    playedGeminiAudio = true;
+                    await new Promise<void>((resolve) => {
+                        if (!ctx) { resolve(); return; }
+                        const source = ctx.createBufferSource();
+                        source.buffer = audioBuffer;
+                        source.connect(ctx.destination);
+                        if (win) win.__nexusActiveAudioSource = source;
+                        source.onended = () => {
+                            if (win && win.__nexusActiveAudioSource === source) {
+                                win.__nexusActiveAudioSource = null;
+                            }
+                            resolve();
+                        };
+                        source.start();
+                    });
+                }
+
+                if (ctx) {
+                    try { await ctx.close(); } catch {}
+                }
+
+                if (playedGeminiAudio) {
+                    if (!win || win.__nexusTtsRunId === myRunId) {
+                        setIsSpeakingMessageId(null);
+                        setIsNexusSpeaking(false);
+                    }
+                    return;
                 }
             }
 
-            if (playedGeminiAudio) return;
+            if (win && win.__nexusTtsRunId !== myRunId) return;
 
             // 2. Síntese Web Nativa Fluente e Contínua (Sem cortes no meio da frase, voz feminina dinâmica)
             if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
