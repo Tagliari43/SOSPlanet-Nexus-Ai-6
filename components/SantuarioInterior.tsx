@@ -388,6 +388,27 @@ const SantuarioInterior: React.FC<SantuarioInteriorProps> = ({
                     };
 
                     utterance.onerror = (e) => {
+                        console.warn("Erro no SpeechSynthesis Utterance:", e);
+                        currentIndex++;
+                        speakNextSentence();
+                    };
+
+                    window.speechSynthesis.speak(utterance);
+                };
+
+                speakNextSentence();
+                return;
+
+                    if (femalePtBrVoice) {
+                        utterance.voice = femalePtBrVoice;
+                    }
+
+                    utterance.onend = () => {
+                        currentIndex++;
+                        speakNextSentence();
+                    };
+
+                    utterance.onerror = (e) => {
                         console.warn("Erro no fragmento de voz:", e);
                         currentIndex++;
                         speakNextSentence();
